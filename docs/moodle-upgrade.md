@@ -48,34 +48,36 @@
 
 ## Plan vigente — Upgrade 5.2.3 → 5.3 LTS
 
-> **Estado (2026-10-05, noche):** Fase 0 y Fase 1 ✅ hechas. **Siguiente: Fases 2 y 4 a partir del
-> 2026-10-06** (migración de MariaDB + ensayo del upgrade en un clon). El upgrade de producción a 5.3
-> sigue **bloqueado** hasta que Boost Union publique su versión para 5.3 (Fase 3). Las decisiones sobre
-> cambios de 5.3 se toman en paralelo mientras tanto
+> **Estado (2026-12-14):** Fases 0, 0b y 1 ✅. **Boost Union ya publicó su release para 5.3** (`v5.3-r1`
+> el 2026-11-03, hoy `v5.3-r6`) y existe **Moodle 5.3.2**, así que el bloqueo externo (Fase 3) está
+> resuelto. **Siguiente: Fases 2 y 4** (MariaDB 11.4.14 + ensayo con Moodle 5.3.2 en un clon), nunca
+> ejecutadas. Las decisiones sobre cambios de 5.3 se toman en paralelo
 > ([Decisiones pendientes](#decisiones-pendientes-por-cambios-de-53)).
 
 | Fase | Qué | Estado |
 |---|---|---|
 | 0 | Validación de requisitos + tarball 5.3 en staging | ✅ 2026-10-05 |
+| 0b | Revalidación con Boost Union `v5.3-r6` y Moodle 5.3.2 | ✅ 2026-12-14 |
 | 1 | Higiene previa sobre 5.2.3 | ✅ 2026-10-05 |
-| 2 | MariaDB 10.11.16 → 11.4.13 (ensayo en clon + producción) | ⏳ desde 2026-10-06 |
-| 4 | Ensayo del upgrade a 5.3 sobre el mismo clon (con Boost Union `upgrade-503`) | ⏳ desde 2026-10-06 |
-| — | Decisiones sobre cambios de 5.3 | ⏳ en paralelo, con insumos del ensayo |
-| 3 | Esperar release de Boost Union para 5.3 (+ idealmente 5.3.1) | 🔒 bloqueo externo |
-| 5 | Upgrade de producción a 5.3 | 🔒 depende de 3 |
+| 2 | MariaDB 10.11.16 → 11.4.14 (ensayo en clon + producción) | ⏳ siguiente |
+| 4 | Ensayo del upgrade a 5.3.2 sobre el mismo clon (con Boost Union `v5.3-r6`) | ⏳ siguiente |
+| — | Decisiones sobre cambios de 5.3 | ⏳ D1 decidida; resto con insumos del ensayo |
+| 3 | Boost Union con release para 5.3 + Moodle ≥ 5.3.1 | ✅ 2026-12-14 |
+| 5 | Upgrade de producción a 5.3.2 | ⏳ depende de 2 y 4 |
 
 ### Versión objetivo
 
 | Dato | Valor |
 |---|---|
-| Release | Moodle 5.3 LTS — `5.3 (Build: 20261005)`, `$version = 2026100500.00`, branch `503` |
-| URL exacta | `https://packaging.moodle.org/stable503/moodle-5.3.tgz` |
-| SHA256 | `7e5edf110555956571f40e42acffde0eb23681ebebd212a2fec0fe7d795dd511` |
-| Pre-descargado | `~/moodle-staging/moodle-5.3.tgz` en el EC2 (checksum verificado 2026-10-05, sin extraer) |
+| Release | Moodle 5.3.2 — `5.3.2 (Build: 20261207)`, `$version = 2026100502.00`, branch `503` |
+| URL exacta | `https://packaging.moodle.org/stable503/moodle-5.3.2.tgz` |
+| SHA256 | `69ba3599264548129277efa3cc1a728c866d05e6ed67d810b4c04f2986b6d9ce` |
+| Pre-descargado | `~/moodle-staging/moodle-5.3.2.tgz` en el EC2 (checksum verificado 2026-12-14, sin extraer). El de 5.3.0 se borró |
 | Notas oficiales | https://moodledev.io/general/releases/5.3 y `UPGRADING.md` dentro del tarball |
 
-Si cuando se desbloquee ya salió 5.3.1 o posterior, usar esa versión (mismo patrón de URL) y
-recalcular el checksum. Es preferible no estrenar el `.0` de una rama en producción.
+Boost Union `v5.3-r5` en adelante **exige Moodle ≥ 5.3.2**, por eso el objetivo es 5.3.2 y no
+5.3.0/5.3.1. Si antes de la Fase 5 sale una versión posterior, usarla (mismo patrón de URL) y
+recalcular el checksum.
 
 ### Validación de requisitos (2026-10-05, contra `public/admin/environment.xml` de 5.3)
 
@@ -114,6 +116,20 @@ gh api repos/moodle-an-hochschulen/moodle-theme_boost_union/tags -q '.[0:3][].na
 gh issue view 1417 -R moodle-an-hochschulen/moodle-theme_boost_union --json state -q .state
 ```
 
+### Fase 0b — Revalidación (✅ 2026-12-14)
+
+| Verificación | Resultado |
+|---|---|
+| Boost Union para 5.3 | `v5.3-r6` (2026100507, `supported = [503, 503]`, `requires = 2026100502`, estable, 2026-12-13). Issue #1417 cerrado. Usar el **último tag** vigente el día de la Fase 5 (tarball del tag de GitHub) |
+| Moodle 5.3.2 | Descargado y verificado en el EC2. Mismos requisitos que 5.3.0: MariaDB ≥ 11.4.0, PHP ≥ 8.3.0, `memory_limit` ≥ 96M |
+| Producción hoy | 5.2.3 (Build 20260914), PHP 8.3.29 (64 bits), 9,3 GB libres, `boost_union v5.2-r10`, sin `moodle-old`, sin pendientes de upgrade |
+| RDS | Sigue en 10.11.16; destinos válidos 11.4.x hasta **11.4.14**. Parámetros propios del grupo 10.11 sin cambios (7, ver procedimiento de RDS) |
+| `$CFG->debug` | 0 (NONE) y `debugdisplay` 0 en producción, sin `noemailever` |
+| Smart Menus | 1 menú «ConectaTech»: ubicación principal, tipo lista, modo inline. **No usa** card menu ni bottom bar (que Boost Union 5.3 eliminó) → D10 sin impacto |
+| Funciones obsoletas usadas por nuestro PHP | Ninguna eliminada en 5.3.2. Obsoletas desde 5.3 (MDL-82650): `user_create_user`/`user_update_user` (`ActivacionService`, `MatriculasService`, `GestorService`); desde 5.2: `moveto_module` (`BotonVisorService`), `course_delete_module` (`MoodleContentBuilder`, `ArbolCurricularService`), `move_section_to` (solo en comentarios). Siguen funcionando y solo avisan con `debug = DEVELOPER`; se eliminan en 6.0 → D11 |
+| DOM que usa el JS de Boost Union | `data-for="section"` + `data-id`, clase `course-N` del `<body>` y `span.multiline` de las tarjetas siguen en 5.3.2 |
+| `newlogin` en 5.3.2 | Confirmado `MESSAGE_FORCED` en popup, email y app; en producción hoy es `popup,airnotifier` (D1) |
+
 ### Fase 0 — Validación y preparación (✅ 2026-10-05)
 - Requisitos verificados (tabla anterior), tarball 5.3 descargado y verificado en `~/moodle-staging/`.
 - Código propio y `local_usagereports` revisados contra `UPGRADING.md` de 5.3: sin cambios necesarios.
@@ -144,7 +160,7 @@ copiar el plugin **desde el repo** para que quede alineado.
 ### Fase 2 + Fase 4 — Guion de trabajo (desde 2026-10-06)
 
 Se usa **un solo clon** de la BD para las dos cosas: primero se ensaya la migración a MariaDB 11.4 y
-luego, sobre ese mismo clon ya migrado, se ensaya el upgrade de Moodle a 5.3. Producción no se toca
+luego, sobre ese mismo clon ya migrado, se ensaya el upgrade de Moodle a 5.3.2. Producción no se toca
 hasta el bloque C.
 
 **Bloque A — Preparación (sin impacto)**
@@ -154,7 +170,7 @@ hasta el bloque C.
 3. Restaurar el último snapshot automático a `conectatech-ensayo-mariadb` (paso 2 del procedimiento de RDS).
 
 **Bloque B — Ensayo sobre el clon (sin impacto)**
-1. Upgrade del clon a 11.4.13, midiendo el tiempo hasta `available`. Validaciones del paso 2 del
+1. Upgrade del clon a 11.4.14, midiendo el tiempo hasta `available`. Validaciones del paso 2 del
    procedimiento de RDS (cliente `mysql`, `mysqldump`, conexión PHP/mysqli).
 2. **Moodle 5.2.3 contra el clon 11.4** (valida la Fase 2 de punta a punta). En el EC2:
    ```bash
@@ -179,11 +195,12 @@ hasta el bloque C.
    del home. Disco suficiente: ~800 MB entre código y moodledata.
 3. **Upgrade de la copia a 5.3** (Fase 4):
    ```bash
-   cd /srv/ensayo && sudo tar -xzf ~/moodle-staging/moodle-5.3.tgz && sudo mv moodle moodle-53
+   cd /srv/ensayo && sudo tar -xzf ~/moodle-staging/moodle-5.3.2.tgz && sudo mv moodle moodle-53
    sudo cp moodle-52/config.php moodle-53/config.php
-   # Boost Union de desarrollo (SOLO ensayo)
-   curl -sSL https://github.com/moodle-an-hochschulen/moodle-theme_boost_union/archive/refs/heads/upgrade-503.tar.gz \
-     | sudo tar -xz && sudo mv moodle-theme_boost_union-upgrade-503 moodle-53/public/theme/boost_union
+   # Boost Union release para 5.3 (último tag vigente; el 2026-12-14 es v5.3-r6)
+   BU=v5.3-r6
+   curl -sSL https://github.com/moodle-an-hochschulen/moodle-theme_boost_union/archive/refs/tags/$BU.tar.gz \
+     | sudo tar -xz && sudo mv moodle-theme_boost_union-$BU moodle-53/public/theme/boost_union
    # local_usagereports desde el repo (rsync desde la máquina local) o desde moodle-52
    sudo cp -a moodle-52/public/local/usagereports moodle-53/public/local/
    sudo chown -R apache:apache /srv/ensayo
@@ -226,7 +243,7 @@ Se deciden mientras se espera a Boost Union. El ensayo (B.4) aporta los datos qu
 
 | # | Cambio en 5.3 | Impacto en ConectaTech | Opciones / recomendación inicial |
 |---|---|---|---|
-| D1 | **Notificación de "nuevo inicio de sesión" pasa de *permitida* a *forzada*** (`lib/db/messages.php`: `newlogin` → `MESSAGE_FORCED` en popup, email y app; las notas de la versión dicen que se activa por defecto y avisa al admin si está desactivada) | Hoy en producción el correo está **desactivado** (`message_provider_moodle_newlogin_enabled = popup,airnotifier`). Si 5.3 activa el correo, cada uno de los ~150 usuarios recibiría un email por cada login desde un dispositivo nuevo (vía SES) | Ver en el ensayo qué valor queda. Recomendación: mantener solo popup/app, salvo que se quiera la alerta de seguridad por correo. Si se activa, avisar antes a los colegios para que no lo tomen por phishing |
+| D1 | **✅ DECIDIDA 2026-12-14: solo notificación en Moodle/app, sin correo.** Notificación de "nuevo inicio de sesión" pasa de *permitida* a *forzada*** (`lib/db/messages.php`: `newlogin` → `MESSAGE_FORCED` en popup, email y app; las notas de la versión dicen que se activa por defecto y avisa al admin si está desactivada) | Hoy en producción el correo está **desactivado** (`message_provider_moodle_newlogin_enabled = popup,airnotifier`). Si 5.3 activa el correo, cada uno de los ~150 usuarios recibiría un email por cada login desde un dispositivo nuevo (vía SES) | Ver en el ensayo qué valor queda. Recomendación: mantener solo popup/app, salvo que se quiera la alerta de seguridad por correo. Si se activa, avisar antes a los colegios para que no lo tomen por phishing |
 | D2 | **Barra de navegación primaria en React** (`core/nav/PrimaryNav`, plantilla `core/primarymoremenu` reemplaza `core/moremenu`) | Boost Union sobreescribe la navbar; depende de cómo la porten. Riesgo para el Raw SCSS que toque la navegación | Revisión visual en el ensayo y en el release de Boost Union. Sin decisión de negocio; es validación |
 | D3 | **Modo oscuro experimental** (`theme_boost \| enablecolourmodes`, apagado por defecto) | El Raw SCSS y los colores de marca están pensados para fondo claro | Recomendación: **dejarlo apagado** en 5.3 y reevaluarlo cuando salga de experimental |
 | D4 | **Noto Sans como fuente por defecto de Boost** | Ninguno esperado: la marca usa **Inter** de forma explícita (`--bs-body-font-family: "Inter", …`) y los temas hijos que definen su fuente no se ven afectados | Solo confirmar en la revisión visual |
@@ -234,17 +251,19 @@ Se deciden mientras se espera a Boost Union. El ensayo (B.4) aporta los datos qu
 | D6 | **Login movido a core** (`core/loginform`) | La página de login lleva marca propia | Validar en el ensayo/producción |
 | D7 | **Directorio `theme/classic`** | Sigue en disco en 5.2.3 pero se elimina con el core 5.3; el upgrade migra o desinstala sus ajustes. No lo usamos | Nada que decidir; solo verificar que el upgrade lo desinstale sin errores |
 | D9 | **Workaround SCSS de Boost Union (ADR-010 en `MEMORY.md`)**: variables `!default` (`$white`, `$black`, `$logincontainer-shadow`…) en `scsspre` | En 5.3 Boost usa `var(--bs-white)`/`var(--bs-black)` en vez de esas variables SCSS. Las definiciones `!default` deberían seguir siendo inofensivas, pero podrían aparecer variables nuevas sin definir | En el ensayo, purgar cachés y confirmar que el CSS compila con el Raw SCSS (buscar `.caratula-libro` en el CSS servido o en el log de compilación). Si ya no hace falta, retirar el workaround en otra tarea |
+| D10 | **Boost Union 5.3 elimina card menu y bottom bar de los Smart Menus** | Verificado 2026-12-14: nuestro único menú es de lista, ubicación principal | ✅ Sin impacto |
+| D11 | **Funciones obsoletas en nuestro PHP** (`user_create_user`/`user_update_user`, `moveto_module`, `course_delete_module`) | Siguen funcionando en 5.3.2; se eliminan en 6.0. `debug = 0` en producción, así que no hay avisos visibles | Decisión: **no cambiar el código antes del upgrade**. Migrar a `\core\user::*` y `core_courseformat\local\cmactions` en una tarea aparte antes de 6.0. En el ensayo, subir el debug solo en el clon para listar los avisos |
 | D8 | **Comunicación a usuarios** | Cambios visibles (navbar, índice del curso, posibles correos de login) | Preparar una nota breve para colegios y Planeta Lector antes de la Fase 5 |
 
 ### Fase 3 — Esperar condiciones (bloqueo externo)
 Se desbloquea cuando se cumplan **todas**:
-- [ ] Boost Union publica release con `supported` que incluya `503` (rama `MOODLE_503_STABLE` o tag
-      `v5.3-r1` en GitHub, o marketplace con "Supports … 5.3").
+- [x] Boost Union publica release con `supported` que incluya `503` (`v5.3-r1`, 2026-11-03; vigente
+      `v5.3-r6`).
 - [x] Moove desinstalado (2026-10-05).
 - [ ] RDS en MariaDB ≥ 11.4 (Fase 2, bloque C).
 - [ ] Ensayo de la Fase 4 sin errores bloqueantes.
-- [ ] Decisiones D1–D9 tomadas.
-- [ ] Recomendado: disponible 5.3.1 o posterior.
+- [ ] Decisiones D1–D11 tomadas (D1, D10 y D11 ✅).
+- [x] Moodle 5.3.2 disponible (2026-12-07).
 
 ### Fase 5 — Upgrade en producción
 Seguir el [Procedimiento estándar](#procedimiento-estándar--moodle-core) con `<VERSION_DESTINO>=5.3`
@@ -490,7 +509,7 @@ Variables:
 ```bash
 DB=conectatech-prod-db-20260217043350287600000001
 PG_NUEVO=conectatech-prod-mariadb114
-DESTINO=11.4.13
+DESTINO=11.4.14
 ```
 
 ### 1. Parameter group nuevo (familia `mariadb11.4`) con los mismos valores custom
