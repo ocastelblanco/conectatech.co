@@ -16,7 +16,7 @@
 | **URL API pública** | `https://api.conectatech.co` |
 | **URL API interna** | `https://conectatech.co/admin-api/` |
 | **Rama principal** | `main` |
-| **Última sesión relevante** | 2026-12-14 — Revalidación del upgrade a Moodle 5.3.2: Boost Union `v5.3-r6` disponible, tarball 5.3.2 en el EC2, SG con IP nueva; D1 = sin correo de login. Siguiente: MariaDB 11.4.14 + ensayo en clon (ver `docs/moodle-upgrade.md`). Antes (2026-10-05) — Preparación del upgrade a Moodle 5.3 LTS. Upgrade **bloqueado** hasta tener MariaDB ≥ 11.4 (RDS en 10.11.16) y Boost Union para 5.3. Higiene previa hecha en producción: Moove desinstalado, Boost Union `v5.2-r10`, `moodle-old` borrado y retención de RDS en 7 días. Siguiente: migración MariaDB 11.4 + ensayo del upgrade sobre un clon. Plan completo en `docs/moodle-upgrade.md` → "Plan vigente" (PR #32). |
+| **Última sesión relevante** | 2026-12-14 — **Producción actualizada a Moodle 5.3.2 + MariaDB 11.4.14** (RDS `conectatech-prod-mariadb114`, Boost Union `v5.3-r6`). Pendiente: verificación visual/funcional por el usuario y limpieza de `/var/www/html/moodle-old` (paso 11) pasados unos días. Detalle en `docs/moodle-upgrade.md`. |
 
 ---
 
@@ -191,7 +191,7 @@ $logincontainer-shadow: none !default; // Bug Boost Union v5.1: usado en post.sc
 - [ ] Notificaciones por correo (SES)
 - [ ] Renovación/reutilización de pines usados
 - [ ] Importación masiva de PDFs
-- [ ] **Upgrade a Moodle 5.3.2** — Fases 0, 0b y 1 hechas; Boost Union `v5.3-r6` ya existe (desbloqueado 2026-12-14). Pendiente: MariaDB 10.11 → 11.4.14 en RDS, ensayo en clon, decisiones restantes (D1, D10, D11 ya tomadas). Ver `docs/moodle-upgrade.md` → "Plan vigente"
+- [x] **Upgrade a Moodle 5.3.2** — hecho en producción el 2026-12-14 (MariaDB 11.4.14, Boost Union `v5.3-r6`). Queda la verificación visual y borrar `moodle-old`. Ver `docs/moodle-upgrade.md`
 
 ---
 

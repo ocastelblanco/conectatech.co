@@ -48,22 +48,20 @@
 
 ## Plan vigente — Upgrade 5.2.3 → 5.3 LTS
 
-> **Estado (2026-12-14, tarde):** Fases 0, 0b, 1 y el **ensayo (bloques A y B de las Fases 2 y 4) ✅**.
-> **Boost Union ya publicó su release para 5.3** (hoy `v5.3-r6`) y existe **Moodle 5.3.2**. El ensayo
-> salió limpio. **Siguiente: Bloque C** (MariaDB 11.4.14 en producción, ventana ≈ 10 min) y luego
-> **Fase 5** (Moodle 5.3.2 en producción, ≈ 2–5 min de upgrade). Las decisiones sobre cambios de 5.3 se toman en paralelo
-> ([Decisiones pendientes](#decisiones-pendientes-por-cambios-de-53)).
+> **Estado (2026-12-14, noche): ✅ producción en Moodle 5.3.2 sobre MariaDB 11.4.14.** Se hizo todo el
+> mismo día (sin usuarios): mantenimiento 18:03–18:20 UTC aprox. Pendiente: verificación visual y
+> funcional por el usuario, y la limpieza (`moodle-old`, paso 11) pasados unos días.
 
 | Fase | Qué | Estado |
 |---|---|---|
 | 0 | Validación de requisitos + tarball 5.3 en staging | ✅ 2026-10-05 |
 | 0b | Revalidación con Boost Union `v5.3-r6` y Moodle 5.3.2 | ✅ 2026-12-14 |
 | 1 | Higiene previa sobre 5.2.3 | ✅ 2026-10-05 |
-| 2 | MariaDB 10.11.16 → 11.4.14 | ✅ ensayo 2026-12-14 · ⏳ producción (bloque C) |
+| 2 | MariaDB 10.11.16 → 11.4.14 | ✅ ensayo y producción 2026-12-14 |
 | 4 | Ensayo del upgrade a 5.3.2 sobre el mismo clon (con Boost Union `v5.3-r6`) | ✅ 2026-12-14 |
-| — | Decisiones sobre cambios de 5.3 | ⏳ D1 decidida; resto con insumos del ensayo |
+| — | Decisiones sobre cambios de 5.3 | D1, D3, D7, D9, D10 y D11 ✅; D2, D4, D5, D6 y D8 requieren revisión visual / comunicación |
 | 3 | Boost Union con release para 5.3 + Moodle ≥ 5.3.1 | ✅ 2026-12-14 |
-| 5 | Upgrade de producción a 5.3.2 | ⏳ depende del bloque C |
+| 5 | Upgrade de producción a 5.3.2 | ✅ 2026-12-14 (verificación visual pendiente) |
 
 ### Versión objetivo
 
@@ -164,6 +162,29 @@ Logs en el EC2: `~/moodle-staging/upgrade-53.log` y los JSON de ajustes
   `grep` sin `sudo` aborta todo antes de lanzar el upgrade.
 - Para extraer credenciales sin cargar Moodle: `sudo grep -E "^\$CFG->dbuser"` (no usar `php -r` con
   `require config.php`, carga todo el core).
+
+### Producción (✅ 2026-12-14)
+
+| Paso | Resultado |
+|---|---|
+| Mantenimiento (`maintenance.php --enable`) | 18:03 UTC, HTTP 503 confirmado |
+| Respaldos | `mysqldump` `/var/backups/moodle/database/moodle-pre-mariadb114-20261214-1803.sql.gz` (8,8 MB, `gunzip -t` OK) y snapshot manual RDS `pre-mariadb114-20261214` |
+| RDS 10.11.16 → **11.4.14** (`conectatech-prod-mariadb114`) | 18:06:56 → 18:14:48 UTC (**≈ 8 min**), `in-sync` sin reinicio. Moodle 5.2.3 conectó sin cambios (81 cursos, 164 usuarios) |
+| Código | `moodle-5.3.2.tgz` (SHA256 verificado), Boost Union **`v5.3-r6`**, `local_usagereports` **desde el repo** (solo difería en comentarios y README). `moodle` → `moodle-old` intacto para rollback |
+| `upgrade.php` 5.2.3 → **5.3.2** | **1 min 50 s**, sin errores; log `~/moodle-staging/upgrade-prod-53.log` |
+| D1 | `newlogin` sigue `popup,airnotifier` (sin correo) |
+| Post | Cachés purgadas, mantenimiento desactivado. HTTP 200 en `conectatech.co`, `/login` y `admin.conectatech.co`; CSS de Boost Union 1,6 MB con las clases propias (ADR-009 OK); `admin-api/*` responde 401 sin sesión; `/ct-visor/` 200; cron OK |
+| Rollback | Moodle: `moodle-old`. BD: snapshot `pre-mariadb114-20261214` (el dump es de antes del upgrade de MariaDB y de Moodle) |
+
+**Hallazgo no bloqueante:** `checks.php` marca CRITICAL en *Configuración de router* por la prueba
+`/lib/exampleshimroute2.php` (un `.php` inexistente): Apache+PHP-FPM lo manda a FPM, que responde 404
+(`Primary script unknown`) en vez de caer en `FallbackResource /r.php`. Es propiedad de la configuración
+Apache, no de la versión (el archivo existe también en 5.2.3). Las otras tres pruebas del router pasan y
+no hay ninguna URL real afectada. Pendiente opcional: ajustar el `FilesMatch` de `php.conf` para que los
+`.php` inexistentes lleguen al router.
+
+**Pendiente de verificar a mano (el usuario):** navbar (React), índice del curso, página de login,
+cuestionario, botón «Exponer contenido»/visor, activación de pines, panel admin, informe de uso.
 
 ### Fase 0 — Validación y preparación (✅ 2026-10-05)
 - Requisitos verificados (tabla anterior), tarball 5.3 descargado y verificado en `~/moodle-staging/`.
@@ -726,6 +747,7 @@ caso.
 | Fecha | Origen | Destino | Resultado | Incidencias |
 |---|---|---|---|---|
 | 2026-06-23 | 5.2 (Build: 20260420) | 5.2.1+ (Build: 20260630) | ✅ OK | Se planeó build 20260616 pero `latest` ya apuntaba a 20260630 (release intermedio). Hubo que recopiar `boost_union` y `moove` tras el swap. |
+| 2026-12-14 | 5.2.3 (Build: 20260914) | **5.3.2 (Build: 20261207)** | ✅ OK | Salto de rama. Mantenimiento ≈ 17 min en total (incluye MariaDB 11.4.14). `upgrade.php` 1 min 50 s sin errores; Boost Union `v5.3-r6`; `local_usagereports` desde el repo. Aviso `checks.php` del router por `.php` inexistente (no bloqueante, ver "Producción"). `moodle-old` se conserva para rollback. |
 | 2026-09-15 | 5.2.1+ (Build: 20260630) | 5.2.3 (Build: 20260914) | ✅ OK | Downtime ~5 min (21:56–22:01 UTC). 5.2.3 incluye fix crítico de gradebook (MDL-89497) y correcciones de seguridad aún no divulgadas por el equipo de Moodle. Ruta directa desde 5.2.1+ confirmada como segura por moodledev.io. El alias `latest-502` aún no apuntaba a este build al momento de preparar — se usó la URL de versión exacta `packaging.moodle.org/stable502/moodle-5.2.3.tgz`. `upgrade.php --non-interactive` finalizó sin errores. Verificación post-upgrade: HTTP 200 en `conectatech.co` y `admin.conectatech.co`, tema Boost Union con Raw SCSS custom aplicando correctamente (ADR-009 sin regresión, confirmado visualmente), sin errores en consola del navegador, panel admin redirige correctamente a login de Moodle cuando no hay sesión. **Gotcha nuevo:** hubo 2-3 timeouts SSH intermitentes durante la ejecución (no relacionados con el Security Group — la IP autorizada no había cambiado); simples reintentos resolvieron cada caso, sin impacto en el resultado. `/var/www/html/moodle-old` se deja sin borrar por unos días como ventana de rollback antes de ejecutar el paso 11 (limpieza). |
 
 ## Registro de actualizaciones — base de datos (RDS)
@@ -733,7 +755,8 @@ caso.
 | Fecha | Origen | Destino | Resultado | Incidencias |
 |---|---|---|---|---|
 | 2026-10-05 | — | — | ✅ | Retención de backups automáticos 1 → 7 días (sin reinicio). Preparación de la Fase 2. |
-| 2026-12-14 | 10.11.16 (clon de ensayo) | 11.4.14 | ✅ OK (ensayo) | ≈ 8 min hasta `available`, parameter group `conectatech-prod-mariadb114` `in-sync` sin reinicio. Clon eliminado. Producción sigue en 10.11.16 (bloque C pendiente). |
+| 2026-12-14 | 10.11.16 (clon de ensayo) | 11.4.14 | ✅ OK (ensayo) | ≈ 8 min hasta `available`, parameter group `conectatech-prod-mariadb114` `in-sync` sin reinicio. Clon eliminado. |
+| 2026-12-14 | 10.11.16 (producción) | 11.4.14 | ✅ OK | Con mantenimiento de Moodle, `mysqldump` + snapshot manual `pre-mariadb114-20261214`. ≈ 8 min (18:06:56–18:14:48 UTC), `in-sync` sin reinicio. |
 
 ## Registro de actualizaciones — extensiones locales
 
@@ -741,6 +764,8 @@ caso.
 |---|---|---|---|---|---|
 | — | `theme_boost_union` | — | `v5.2-r8` (2026042012) | — | Versión detectada en producción al momento de escribir este registro (2026-09-15); no hay fecha registrada de cuándo se actualizó. |
 | — | `theme_boost_union` | `v5.2-r8` | `v5.2-r9` (2026042013) | — | Detectada en producción el 2026-10-05 sin registro previo de la actualización. `supported = [502, 502]`. |
+| 2026-12-14 | `theme_boost_union` | `v5.2-r10` | `v5.3-r6` (2026100507) | ✅ OK | Con el upgrade a 5.3.2. Tarball del tag de GitHub. Raw SCSS aplicando. |
+| 2026-12-14 | `local_usagereports` | `0.1.0` (prod, solo difería en comentarios) | `0.1.0` desde el repo | ✅ OK | Copiado desde `admin-module/backend/moodle-plugins/usagereports`. |
 | 2026-10-05 | `theme_boost_union` | `v5.2-r9` | `v5.2-r10` (2026042014) | ✅ OK | Higiene previa a 5.3 (Fase 1). Tarball del tag de GitHub `v5.2-r10`. `upgrade.php` OK (0,11 s), sin pendientes, Raw SCSS aplicando (ADR-009). Respaldo de r9: `~/moodle-staging/boost_union-v5.2-r9-backup.tgz`. Sin modo mantenimiento (cambio de una plantilla y SCSS). |
 | 2026-10-05 | `theme_moove` | `5.2.1` (2026042100) | **desinstalado** | ✅ OK | No estaba activo ni asignado a nada, y no tiene versión para 5.3. Respaldo de ajustes, archivos y código en `/var/backups/moodle/moove-uninstall-20261005/`. |
 | — | `theme_moove` | — | `5.2.1` (2026042100) | — | Ídem — versión detectada en producción, sin fecha de actualización registrada. |
