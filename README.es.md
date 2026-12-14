@@ -2,11 +2,11 @@
 
 # ConectaTech.co
 
-**Plataforma educativa B2B para colegios colombianos, construida sobre Moodle 5.2 y AWS: cursos escritos en Markdown, acceso vendido como pines de activación y un panel de administración propio que opera todo el negocio.**
+**Plataforma educativa B2B para colegios colombianos, construida sobre Moodle 5.3 y AWS: cursos escritos en Markdown, acceso vendido como pines de activación y un panel de administración propio que opera todo el negocio.**
 
 [![En línea](https://img.shields.io/badge/en_línea-conectatech.co-0B6E99?style=flat-square)](https://conectatech.co)
 [![Licencia](https://img.shields.io/badge/licencia-Propietaria-lightgrey?style=flat-square)](LICENSE)
-[![Moodle](https://img.shields.io/badge/Moodle-5.2-F98012?style=flat-square&logo=moodle&logoColor=white)](https://moodle.org)
+[![Moodle](https://img.shields.io/badge/Moodle-5.3-F98012?style=flat-square&logo=moodle&logoColor=white)](https://moodle.org)
 [![Angular](https://img.shields.io/badge/Angular-21-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev)
 [![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
 [![AWS](https://img.shields.io/badge/AWS-EC2_·_RDS_·_S3_·_CloudFront_·_Lambda-232F3E?style=flat-square&logo=amazonaws&logoColor=white)](https://aws.amazon.com)
@@ -25,7 +25,7 @@ ConectaTech.co lleva cursos digitales a colegios colombianos que no tienen infra
 
 | | |
 | :-- | :-- |
-| **Producto** | LMS B2B para colegios: Moodle 5.2 más panel de administración propio, flujo público de activación y CDN de recursos |
+| **Producto** | LMS B2B para colegios: Moodle 5.3 más panel de administración propio, flujo público de activación y CDN de recursos |
 | **Audiencias** | Administradores de ConectaTech · *gestores* de colegios · estudiantes |
 | **Tracks comerciales** | **Directo:** colegios matriculados por CSV/Excel · **Indirecto:** organizaciones aliadas que gestionan sus propios cupos con pines |
 | **Pipeline de contenido** | Los cursos se escriben en Markdown y se publican en Moodle como secciones, subsecciones, cuestionarios y ensayos con un solo comando |
@@ -77,7 +77,7 @@ flowchart LR
         SPA["<b>SPA admin</b><br/>Angular 21 · PrimeNG"]
         API["<b>/admin-api/*</b><br/>API REST PHP<br/>mismo origen que Moodle"]
         CLI["<b>backend/</b><br/>CLI PHP + librerías"]
-        MDL["<b>Moodle 5.2</b><br/>DocumentRoot /public"]
+        MDL["<b>Moodle 5.3</b><br/>DocumentRoot /public"]
     end
 
     RDS[("AWS RDS<br/>MariaDB 10.11")]
@@ -181,7 +181,7 @@ No hay CI/CD. El despliegue es un `rsync` manual a EC2 seguido de un cambio de p
 
 | Capa | Tecnología |
 | :--- | :--- |
-| LMS | Moodle 5.2 (DocumentRoot `/public`) |
+| LMS | Moodle 5.3 (DocumentRoot `/public`) |
 | Frontend admin | Angular 21: componentes standalone, Signals, rutas lazy · PrimeNG 21 · Tailwind CSS 4 |
 | API y CLI admin | PHP 8.3, sin framework, con Moodle cargado internamente |
 | Base de datos | AWS RDS MariaDB 10.11 |

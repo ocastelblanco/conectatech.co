@@ -2,11 +2,11 @@
 
 # ConectaTech.co
 
-**A B2B education platform for Colombian schools, built on Moodle 5.2 and AWS: courses written in Markdown, access sold as activation pins, and a custom admin panel that runs the whole operation.**
+**A B2B education platform for Colombian schools, built on Moodle 5.3 and AWS: courses written in Markdown, access sold as activation pins, and a custom admin panel that runs the whole operation.**
 
 [![Live](https://img.shields.io/badge/live-conectatech.co-0B6E99?style=flat-square)](https://conectatech.co)
 [![License](https://img.shields.io/badge/license-Proprietary-lightgrey?style=flat-square)](LICENSE)
-[![Moodle](https://img.shields.io/badge/Moodle-5.2-F98012?style=flat-square&logo=moodle&logoColor=white)](https://moodle.org)
+[![Moodle](https://img.shields.io/badge/Moodle-5.3-F98012?style=flat-square&logo=moodle&logoColor=white)](https://moodle.org)
 [![Angular](https://img.shields.io/badge/Angular-21-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev)
 [![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
 [![AWS](https://img.shields.io/badge/AWS-EC2_·_RDS_·_S3_·_CloudFront_·_Lambda-232F3E?style=flat-square&logo=amazonaws&logoColor=white)](https://aws.amazon.com)
@@ -25,7 +25,7 @@ ConectaTech.co delivers digital courses to Colombian schools that don't have the
 
 | | |
 | :-- | :-- |
-| **Product** | B2B LMS for schools: Moodle 5.2 plus a custom admin panel, public activation flow and resource CDN |
+| **Product** | B2B LMS for schools: Moodle 5.3 plus a custom admin panel, public activation flow and resource CDN |
 | **Audiences** | ConectaTech administrators · school *gestores* · students |
 | **Commercial tracks** | **Direct:** schools enrolled by CSV/Excel · **Indirect:** partner organizations that manage their own seats with pins |
 | **Content pipeline** | Courses are written in Markdown and published to Moodle as sections, subsections, quizzes and essays by one command |
@@ -77,7 +77,7 @@ flowchart LR
         SPA["<b>Admin SPA</b><br/>Angular 21 · PrimeNG"]
         API["<b>/admin-api/*</b><br/>PHP REST API<br/>same origin as Moodle"]
         CLI["<b>backend/</b><br/>PHP CLI + shared libs"]
-        MDL["<b>Moodle 5.2</b><br/>DocumentRoot /public"]
+        MDL["<b>Moodle 5.3</b><br/>DocumentRoot /public"]
     end
 
     RDS[("AWS RDS<br/>MariaDB 10.11")]
@@ -181,7 +181,7 @@ There is no CI/CD. Deployment is a manual `rsync` to EC2 followed by an ownershi
 
 | Layer | Technology |
 | :--- | :--- |
-| LMS | Moodle 5.2 (`/public` DocumentRoot) |
+| LMS | Moodle 5.3 (`/public` DocumentRoot) |
 | Admin frontend | Angular 21: standalone components, Signals, lazy routes · PrimeNG 21 · Tailwind CSS 4 |
 | Admin API and CLI | PHP 8.3, no framework, Moodle bootstrapped internally |
 | Database | AWS RDS MariaDB 10.11 |
