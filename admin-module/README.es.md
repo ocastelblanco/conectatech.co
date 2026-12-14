@@ -9,7 +9,7 @@
 [![Angular](https://img.shields.io/badge/Angular-21-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev)
 [![PrimeNG](https://img.shields.io/badge/PrimeNG-21-2196F3?style=flat-square)](https://primeng.org)
 [![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
-[![Moodle](https://img.shields.io/badge/Moodle-5.2-F98012?style=flat-square&logo=moodle&logoColor=white)](https://moodle.org)
+[![Moodle](https://img.shields.io/badge/Moodle-5.3-F98012?style=flat-square&logo=moodle&logoColor=white)](https://moodle.org)
 [![AI-generated: primarily produced by an AI model](https://img.shields.io/static/v1?label=&message=AI-generated&color=red&style=flat-square)](https://nasa-ammos.github.io/slim/?search=Badges)
 [![SLIM](https://img.shields.io/badge/Best%20Practices%20from-SLIM-blue?style=flat-square)](https://nasa-ammos.github.io/slim/)
 [![English](https://img.shields.io/badge/read_in-English-FFE7B3?style=flat-square)](./README.md)
@@ -46,7 +46,7 @@ flowchart LR
         API["<b>api/</b><br/>router index.php → handlers/<br/>conectatech.co/admin-api/*"]
         LIB["<b>backend/lib/</b><br/>servicios compartidos"]
         CLI["<b>backend/*.php</b><br/>scripts CLI"]
-        MDL["<b>Moodle 5.2</b><br/>config.php · $DB · API de cursos"]
+        MDL["<b>Moodle 5.3</b><br/>config.php · $DB · API de cursos"]
         PLG["<b>moodle-plugins/</b><br/>local_usagereports"]
     end
 

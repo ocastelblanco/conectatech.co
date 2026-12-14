@@ -176,12 +176,14 @@ Logs en el EC2: `~/moodle-staging/upgrade-53.log` y los JSON de ajustes
 | Post | Cachés purgadas, mantenimiento desactivado. HTTP 200 en `conectatech.co`, `/login` y `admin.conectatech.co`; CSS de Boost Union 1,6 MB con las clases propias (ADR-009 OK); `admin-api/*` responde 401 sin sesión; `/ct-visor/` 200; cron OK |
 | Rollback | Moodle: `moodle-old`. BD: snapshot `pre-mariadb114-20261214` (el dump es de antes del upgrade de MariaDB y de Moodle) |
 
-**Hallazgo no bloqueante:** `checks.php` marca CRITICAL en *Configuración de router* por la prueba
-`/lib/exampleshimroute2.php` (un `.php` inexistente): Apache+PHP-FPM lo manda a FPM, que responde 404
-(`Primary script unknown`) en vez de caer en `FallbackResource /r.php`. Es propiedad de la configuración
-Apache, no de la versión (el archivo existe también en 5.2.3). Las otras tres pruebas del router pasan y
-no hay ninguna URL real afectada. Pendiente opcional: ajustar el `FilesMatch` de `php.conf` para que los
-`.php` inexistentes lleguen al router.
+**Hallazgo resuelto (2026-12-14):** `checks.php` marcaba CRITICAL en *Configuración de router* por la prueba
+`/lib/exampleshimroute2.php` (un `.php` inexistente): Apache+PHP-FPM lo mandaba a FPM, que respondía 404
+(`Primary script unknown`) en vez de caer en `FallbackResource /r.php`. Era propiedad de la configuración
+Apache, no de la versión. Corrección en `/etc/httpd/conf.d/php.conf` (copia en `~/php.conf.bak-20261214`):
+el `SetHandler` de FPM va dentro de `<If "-f %{REQUEST_FILENAME}">`, de modo que solo se delega a FPM si
+el archivo existe. Tras `apachectl configtest` y `reload`, `checks.php` queda en OK y `conectatech.co`,
+`/login`, `admin.conectatech.co` y `/admin-api/*` responden igual que antes. Si `httpd` se actualiza y deja
+un `php.conf.rpmnew`, hay que reaplicar el cambio.
 
 **Pendiente de verificar a mano (el usuario):** navbar (React), índice del curso, página de login,
 cuestionario, botón «Exponer contenido»/visor, activación de pines, panel admin, informe de uso.
@@ -747,7 +749,7 @@ caso.
 | Fecha | Origen | Destino | Resultado | Incidencias |
 |---|---|---|---|---|
 | 2026-06-23 | 5.2 (Build: 20260420) | 5.2.1+ (Build: 20260630) | ✅ OK | Se planeó build 20260616 pero `latest` ya apuntaba a 20260630 (release intermedio). Hubo que recopiar `boost_union` y `moove` tras el swap. |
-| 2026-12-14 | 5.2.3 (Build: 20260914) | **5.3.2 (Build: 20261207)** | ✅ OK | Salto de rama. Mantenimiento ≈ 17 min en total (incluye MariaDB 11.4.14). `upgrade.php` 1 min 50 s sin errores; Boost Union `v5.3-r6`; `local_usagereports` desde el repo. Aviso `checks.php` del router por `.php` inexistente (no bloqueante, ver "Producción"). `moodle-old` se conserva para rollback. |
+| 2026-12-14 | 5.2.3 (Build: 20260914) | **5.3.2 (Build: 20261207)** | ✅ OK | Salto de rama. Mantenimiento ≈ 17 min en total (incluye MariaDB 11.4.14). `upgrade.php` 1 min 50 s sin errores; Boost Union `v5.3-r6`; `local_usagereports` desde el repo. Aviso `checks.php` del router por `.php` inexistente, resuelto el mismo día en `php.conf` (ver "Producción"). `moodle-old` se conserva para rollback. |
 | 2026-09-15 | 5.2.1+ (Build: 20260630) | 5.2.3 (Build: 20260914) | ✅ OK | Downtime ~5 min (21:56–22:01 UTC). 5.2.3 incluye fix crítico de gradebook (MDL-89497) y correcciones de seguridad aún no divulgadas por el equipo de Moodle. Ruta directa desde 5.2.1+ confirmada como segura por moodledev.io. El alias `latest-502` aún no apuntaba a este build al momento de preparar — se usó la URL de versión exacta `packaging.moodle.org/stable502/moodle-5.2.3.tgz`. `upgrade.php --non-interactive` finalizó sin errores. Verificación post-upgrade: HTTP 200 en `conectatech.co` y `admin.conectatech.co`, tema Boost Union con Raw SCSS custom aplicando correctamente (ADR-009 sin regresión, confirmado visualmente), sin errores en consola del navegador, panel admin redirige correctamente a login de Moodle cuando no hay sesión. **Gotcha nuevo:** hubo 2-3 timeouts SSH intermitentes durante la ejecución (no relacionados con el Security Group — la IP autorizada no había cambiado); simples reintentos resolvieron cada caso, sin impacto en el resultado. `/var/www/html/moodle-old` se deja sin borrar por unos días como ventana de rollback antes de ejecutar el paso 11 (limpieza). |
 
 ## Registro de actualizaciones — base de datos (RDS)
