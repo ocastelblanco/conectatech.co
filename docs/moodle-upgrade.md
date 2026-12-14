@@ -48,10 +48,10 @@
 
 ## Plan vigente — Upgrade 5.2.3 → 5.3 LTS
 
-> **Estado (2026-12-14):** Fases 0, 0b y 1 ✅. **Boost Union ya publicó su release para 5.3** (`v5.3-r1`
-> el 2026-11-03, hoy `v5.3-r6`) y existe **Moodle 5.3.2**, así que el bloqueo externo (Fase 3) está
-> resuelto. **Siguiente: Fases 2 y 4** (MariaDB 11.4.14 + ensayo con Moodle 5.3.2 en un clon), nunca
-> ejecutadas. Las decisiones sobre cambios de 5.3 se toman en paralelo
+> **Estado (2026-12-14, tarde):** Fases 0, 0b, 1 y el **ensayo (bloques A y B de las Fases 2 y 4) ✅**.
+> **Boost Union ya publicó su release para 5.3** (hoy `v5.3-r6`) y existe **Moodle 5.3.2**. El ensayo
+> salió limpio. **Siguiente: Bloque C** (MariaDB 11.4.14 en producción, ventana ≈ 10 min) y luego
+> **Fase 5** (Moodle 5.3.2 en producción, ≈ 2–5 min de upgrade). Las decisiones sobre cambios de 5.3 se toman en paralelo
 > ([Decisiones pendientes](#decisiones-pendientes-por-cambios-de-53)).
 
 | Fase | Qué | Estado |
@@ -59,11 +59,11 @@
 | 0 | Validación de requisitos + tarball 5.3 en staging | ✅ 2026-10-05 |
 | 0b | Revalidación con Boost Union `v5.3-r6` y Moodle 5.3.2 | ✅ 2026-12-14 |
 | 1 | Higiene previa sobre 5.2.3 | ✅ 2026-10-05 |
-| 2 | MariaDB 10.11.16 → 11.4.14 (ensayo en clon + producción) | ⏳ siguiente |
-| 4 | Ensayo del upgrade a 5.3.2 sobre el mismo clon (con Boost Union `v5.3-r6`) | ⏳ siguiente |
+| 2 | MariaDB 10.11.16 → 11.4.14 | ✅ ensayo 2026-12-14 · ⏳ producción (bloque C) |
+| 4 | Ensayo del upgrade a 5.3.2 sobre el mismo clon (con Boost Union `v5.3-r6`) | ✅ 2026-12-14 |
 | — | Decisiones sobre cambios de 5.3 | ⏳ D1 decidida; resto con insumos del ensayo |
 | 3 | Boost Union con release para 5.3 + Moodle ≥ 5.3.1 | ✅ 2026-12-14 |
-| 5 | Upgrade de producción a 5.3.2 | ⏳ depende de 2 y 4 |
+| 5 | Upgrade de producción a 5.3.2 | ⏳ depende del bloque C |
 
 ### Versión objetivo
 
@@ -129,6 +129,41 @@ gh issue view 1417 -R moodle-an-hochschulen/moodle-theme_boost_union --json stat
 | Funciones obsoletas usadas por nuestro PHP | Ninguna eliminada en 5.3.2. Obsoletas desde 5.3 (MDL-82650): `user_create_user`/`user_update_user` (`ActivacionService`, `MatriculasService`, `GestorService`); desde 5.2: `moveto_module` (`BotonVisorService`), `course_delete_module` (`MoodleContentBuilder`, `ArbolCurricularService`), `move_section_to` (solo en comentarios). Siguen funcionando y solo avisan con `debug = DEVELOPER`; se eliminan en 6.0 → D11 |
 | DOM que usa el JS de Boost Union | `data-for="section"` + `data-id`, clase `course-N` del `<body>` y `span.multiline` de las tarjetas siguen en 5.3.2 |
 | `newlogin` en 5.3.2 | Confirmado `MESSAGE_FORCED` en popup, email y app; en producción hoy es `popup,airnotifier` (D1) |
+
+### Resultados del ensayo (✅ 2026-12-14)
+
+Clon `conectatech-ensayo-mariadb` (del snapshot automático de las 03:12 UTC), ya **eliminado**.
+Parameter group `conectatech-prod-mariadb114` creado y **conservado** para el bloque C.
+
+| Medición | Resultado |
+|---|---|
+| Restaurar el snapshot a un clon | 7 min 35 s |
+| `modify-db-instance` 10.11.16 → **11.4.14** hasta `available` | **≈ 8 min** (17:47–17:55 UTC) → ventana del bloque C ≈ 10–12 min con mantenimiento, `mysqldump` y snapshot manual |
+| Parameter group tras el upgrade | `in-sync`, sin reinicio. `utf8mb4`, `utf8mb4_unicode_ci`, `innodb_log_file_size` 128 MB, `max_connections` 200 |
+| Clientes del EC2 contra 11.4.14 | `mysql`, `mysqldump` y `mysqli` conectan sin cambios (el cliente es 10.5, sin problemas de TLS). 503 tablas, 0 fuera de InnoDB/Dynamic |
+| Moodle 5.2.3 sobre 11.4.14 | `upgrade.php --is-pending` sin pendientes; `checks.php` solo falla las pruebas de router (no había servidor web en el puerto) |
+| `upgrade.php` 5.2.3 → **5.3.2** (Boost Union `v5.3-r6` + `local_usagereports` copiado) | **1 min 53 s**, 865 líneas de log, sin errores ni advertencias; `--is-pending` sin pendientes después |
+| `theme_classic` | Directorio eliminado por el core y desinstalado sin errores (D7 ✅) |
+| Tema activo | Sigue `boost_union`; `enablecolourmodes` = 0 (D3 ✅, queda apagado) |
+| Ajustes de tema | `theme_boost`: solo cambió la versión. `theme_boost_union`: 14 ajustes nuevos (info banners 3–5, etc.), eliminado `activitynavigation`; el ajuste propio de Raw SCSS no cambió |
+| **D1** `newlogin` tras el upgrade | Sigue `popup,airnotifier` (sin correo). El upgrade no lo cambió |
+| **D9** Raw SCSS | CSS de Boost Union de **1,6 MB** servido con `.caratula-libro`, `.quien-escribio-este-libro` y `.resaltado` presentes → compila; ADR-009/ADR-010 sin regresión |
+| Páginas (servidor embebido) | `/` y `/login/index.php` → 200 |
+| **D11** APIs obsoletas | `user_create_user` y `user_update_user` funcionan en 5.3.2; solo emiten aviso `Deprecation … since 5.3` con `debug = DEVELOPER` |
+
+**No se probó** (queda para la verificación post-upgrade de la Fase 5): el aspecto visual (navbar React,
+índice del curso, login), el visor fullscreen y el botón «Exponer contenido», los presaberes, el panel
+admin y el informe de uso. El ensayo no ejecutó el cron.
+
+Logs en el EC2: `~/moodle-staging/upgrade-53.log` y los JSON de ajustes
+`theme_boost{,_union}-{antes,despues}.json`.
+
+**Gotchas del ensayo**
+- `apache` no puede leer scripts ni logs del home de `ec2-user`: dejar los scripts de prueba en `/srv/ensayo`.
+- `config.php` queda con permisos restringidos: leerlo con `sudo`. Con `set -e` en el script remoto, un
+  `grep` sin `sudo` aborta todo antes de lanzar el upgrade.
+- Para extraer credenciales sin cargar Moodle: `sudo grep -E "^\$CFG->dbuser"` (no usar `php -r` con
+  `require config.php`, carga todo el core).
 
 ### Fase 0 — Validación y preparación (✅ 2026-10-05)
 - Requisitos verificados (tabla anterior), tarball 5.3 descargado y verificado en `~/moodle-staging/`.
@@ -261,7 +296,7 @@ Se desbloquea cuando se cumplan **todas**:
       `v5.3-r6`).
 - [x] Moove desinstalado (2026-10-05).
 - [ ] RDS en MariaDB ≥ 11.4 (Fase 2, bloque C).
-- [ ] Ensayo de la Fase 4 sin errores bloqueantes.
+- [x] Ensayo de la Fase 4 sin errores bloqueantes (2026-12-14).
 - [ ] Decisiones D1–D11 tomadas (D1, D10 y D11 ✅).
 - [x] Moodle 5.3.2 disponible (2026-12-07).
 
@@ -698,6 +733,7 @@ caso.
 | Fecha | Origen | Destino | Resultado | Incidencias |
 |---|---|---|---|---|
 | 2026-10-05 | — | — | ✅ | Retención de backups automáticos 1 → 7 días (sin reinicio). Preparación de la Fase 2. |
+| 2026-12-14 | 10.11.16 (clon de ensayo) | 11.4.14 | ✅ OK (ensayo) | ≈ 8 min hasta `available`, parameter group `conectatech-prod-mariadb114` `in-sync` sin reinicio. Clon eliminado. Producción sigue en 10.11.16 (bloque C pendiente). |
 
 ## Registro de actualizaciones — extensiones locales
 
