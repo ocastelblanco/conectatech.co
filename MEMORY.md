@@ -16,7 +16,7 @@
 | **URL API pública** | `https://api.conectatech.co` |
 | **URL API interna** | `https://conectatech.co/admin-api/` |
 | **Rama principal** | `main` |
-| **Última sesión relevante** | 2026-12-14 — **Producción actualizada a Moodle 5.3.2 + MariaDB 11.4.14** (RDS `conectatech-prod-mariadb114`, Boost Union `v5.3-r6`). Pendiente: verificación visual/funcional por el usuario y limpieza de `/var/www/html/moodle-old` (paso 11) pasados unos días. Detalle en `docs/moodle-upgrade.md`. |
+| **Última sesión relevante** | 2026-12-14 — **Producción actualizada a Moodle 5.3.2 + MariaDB 11.4.14** (RDS `conectatech-prod-mariadb114`, Boost Union `v5.3-r6`). Verificado por el usuario; el 2026-12-17 se borraron `moodle-old`, el snapshot manual y todos los backups/staging (sin rollback a 5.2.3). Detalle en `docs/moodle-upgrade.md`. |
 
 ---
 
@@ -191,7 +191,7 @@ $logincontainer-shadow: none !default; // Bug Boost Union v5.1: usado en post.sc
 - [ ] Notificaciones por correo (SES)
 - [ ] Renovación/reutilización de pines usados
 - [ ] Importación masiva de PDFs
-- [x] **Upgrade a Moodle 5.3.2** — hecho en producción el 2026-12-14 (MariaDB 11.4.14, Boost Union `v5.3-r6`). Queda la verificación visual y borrar `moodle-old`. Ver `docs/moodle-upgrade.md`
+- [x] **Upgrade a Moodle 5.3.2** — hecho en producción el 2026-12-14 (MariaDB 11.4.14, Boost Union `v5.3-r6`). Verificado y limpiado el 2026-12-17 (`moodle-old`, snapshot y backups borrados). Ver `docs/moodle-upgrade.md`
 
 ---
 

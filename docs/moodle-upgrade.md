@@ -51,6 +51,13 @@
 > **Estado (2026-12-14, noche): ✅ producción en Moodle 5.3.2 sobre MariaDB 11.4.14.** Se hizo todo el
 > mismo día (sin usuarios): mantenimiento 18:03–18:20 UTC aprox. Pendiente: verificación visual y
 > funcional por el usuario, y la limpieza (`moodle-old`, paso 11) pasados unos días.
+>
+> **Limpieza hecha el 2026-12-17** (el usuario verificó la plataforma): se borraron `moodle-old`, el
+> snapshot manual `pre-mariadb114-20261214`, todos los dumps de `/var/backups/moodle/database/`,
+> `/var/backups/moodle/moove-uninstall-20261005/`, `~/moodle-staging/`, `~/backup-visor-20261110-0103/`,
+> `~/backup-ingesta-boton-20261110-1447/` y `~/php.conf.bak-20261214`. **Ya no hay rollback** a Moodle
+> 5.2.3 ni a MariaDB 10.11; solo quedan los snapshots automáticos de RDS (retención 7 días, ya en 11.4).
+> Las referencias a esos respaldos en este documento son históricas.
 
 | Fase | Qué | Estado |
 |---|---|---|
@@ -174,7 +181,7 @@ Logs en el EC2: `~/moodle-staging/upgrade-53.log` y los JSON de ajustes
 | `upgrade.php` 5.2.3 → **5.3.2** | **1 min 50 s**, sin errores; log `~/moodle-staging/upgrade-prod-53.log` |
 | D1 | `newlogin` sigue `popup,airnotifier` (sin correo) |
 | Post | Cachés purgadas, mantenimiento desactivado. HTTP 200 en `conectatech.co`, `/login` y `admin.conectatech.co`; CSS de Boost Union 1,6 MB con las clases propias (ADR-009 OK); `admin-api/*` responde 401 sin sesión; `/ct-visor/` 200; cron OK |
-| Rollback | Moodle: `moodle-old`. BD: snapshot `pre-mariadb114-20261214` (el dump es de antes del upgrade de MariaDB y de Moodle) |
+| Rollback (borrado el 2026-12-17) | Moodle: `moodle-old`. BD: snapshot `pre-mariadb114-20261214` (el dump es de antes del upgrade de MariaDB y de Moodle) |
 
 **Hallazgo resuelto (2026-12-14):** `checks.php` marcaba CRITICAL en *Configuración de router* por la prueba
 `/lib/exampleshimroute2.php` (un `.php` inexistente): Apache+PHP-FPM lo mandaba a FPM, que respondía 404
